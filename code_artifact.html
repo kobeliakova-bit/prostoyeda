@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ПростоЕда — Конструктор домашнего меню</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Inter и Nunito для теплого домашнего стиля -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F7F3EB',
+                            200: '#EFE8D8',
+                        },
+                        sage: {
+                            50: '#F2F7F4',
+                            100: '#E0ECE4',
+                            500: '#3D8B5E',
+                            600: '#2E704A',
+                            700: '#23573A',
+                        },
+                        terracotta: {
+                            500: '#D97757',
+                            600: '#C26142',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #292524;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(41, 37, 36, 0.05), 0 2px 6px -1px rgba(41, 37, 36, 0.03);
+        }
+        /* Плавная анимация появления карточек */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F3EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D3D1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sage-100 selection:text-sage-700">
+
+    <!-- Шапка сайта -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-sage-500 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="utensils" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-xl sm:text-2xl text-stone-800 leading-none tracking-tight">ПростоЕда</h1>
+                    <p class="text-xs text-stone-500 mt-0.5">Домашнее меню из доступных продуктов</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleCalcPanel()" id="calc-toggle-btn"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200/80 text-sm font-semibold transition active:scale-95">
+                    <i data-lucide="calculator" class="w-4 h-4 text-sage-600"></i>
+                    <span class="hidden sm:inline">Рассчитать мою норму</span>
+                    <span class="sm:hidden">Калькулятор</span>
+                </button>
+                <button type="button" onclick="shareLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-stone-700 text-sm font-medium transition active:scale-95">
+                    <i data-lucide="share-2" class="w-4 h-4 text-sage-600"></i>
+                    <span class="hidden sm:inline">Поделиться</span>
+                    <span class="sm:hidden">Ссылка</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Выдвижной калькулятор калорий и БЖУ (Миффлин-Сан Жеор) -->
+        <section id="calorie-calculator-panel" class="hidden bg-white rounded-2xl p-4 sm:p-6 border-2 border-sage-500/30 card-shadow animate-fade-in">
+            <div class="flex items-center justify-between gap-3 pb-4 border-b border-stone-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="calculator" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-bold text-base sm:text-lg text-stone-800">Калькулятор личной нормы калорий и БЖУ</h2>
+                        <p class="text-xs text-stone-500">Точный расчет по формуле Миффлина-Сан Жеора — по желанию, если нужно подстроить порции под себя</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleCalcPanel()" aria-label="Закрыть калькулятор"
+                    class="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 items-center">
+                <!-- Поля ввода -->
+                <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <!-- Пол -->
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-500 mb-1">Пол</label>
+                        <div class="grid grid-cols-2 gap-1 bg-cream-100 p-1 rounded-xl h-10">
+                            <button type="button" data-gender="female" onclick="setCalcGender('female')"
+                                class="calc-gender-btn rounded-lg text-xs font-bold transition">Женский</button>
+                            <button type="button" data-gender="male" onclick="setCalcGender('male')"
+                                class="calc-gender-btn rounded-lg text-xs font-bold transition">Мужской</button>
+                        </div>
+                    </div>
+
+                    <!-- Возраст -->
+                    <div>
+                        <label for="calc-age" class="block text-xs font-semibold text-stone-500 mb-1">Возраст (лет)</label>
+                        <input id="calc-age" type="number" min="14" max="100" value="32" oninput="recalculateNorm()"
+                            class="w-full h-10 px-3 rounded-xl bg-cream-50 border border-stone-200 text-sm font-semibold text-stone-800 focus:outline-none focus:border-sage-500">
+                    </div>
+
+                    <!-- Вес -->
+                    <div>
+                        <label for="calc-weight" class="block text-xs font-semibold text-stone-500 mb-1">Вес (кг)</label>
+                        <input id="calc-weight" type="number" min="35" max="250" value="68" oninput="recalculateNorm()"
+                            class="w-full h-10 px-3 rounded-xl bg-cream-50 border border-stone-200 text-sm font-semibold text-stone-800 focus:outline-none focus:border-sage-500">
+                    </div>
+
+                    <!-- Рост -->
+                    <div>
+                        <label for="calc-height" class="block text-xs font-semibold text-stone-500 mb-1">Рост (см)</label>
+                        <input id="calc-height" type="number" min="120" max="230" value="168" oninput="recalculateNorm()"
+                            class="w-full h-10 px-3 rounded-xl bg-cream-50 border border-stone-200 text-sm font-semibold text-stone-800 focus:outline-none focus:border-sage-500">
+                    </div>
+
+                    <!-- Активность -->
+                    <div>
+                        <label for="calc-activity" class="block text-xs font-semibold text-stone-500 mb-1">Активность</label>
+                        <select id="calc-activity" onchange="recalculateNorm()"
+                            class="w-full h-10 px-2.5 rounded-xl bg-cream-50 border border-stone-200 text-xs sm:text-sm font-medium text-stone-800 focus:outline-none focus:border-sage-500">
+                            <option value="1.2">Минимальная (сидячая)</option>
+                            <option value="1.375" selected>Легкая (1–3 трен./нед)</option>
+                            <option value="1.55">Средняя (3–5 трен./нед)</option>
+                            <option value="1.725">Высокая (6–7 трен./нед)</option>
+                        </select>
+                    </div>
+
+                    <!-- Цель расчета -->
+                    <div>
+                        <label for="calc-goal" class="block text-xs font-semibold text-stone-500 mb-1">Задача</label>
+                        <select id="calc-goal" onchange="recalculateNorm()"
+                            class="w-full h-10 px-2.5 rounded-xl bg-cream-50 border border-stone-200 text-xs sm:text-sm font-medium text-stone-800 focus:outline-none focus:border-sage-500">
+                            <option value="loss">Похудение (−15%)</option>
+                            <option value="maintain" selected>Поддержание веса</option>
+                            <option value="gain">Набор массы (+15%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Результат и кнопка применения -->
+                <div class="lg:col-span-4 bg-sage-50/80 rounded-2xl p-4 border border-sage-200/70 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-sage-700">Ваша норма в день:</span>
+                            <span class="font-display font-extrabold text-2xl text-stone-800"><span id="calc-res-kcal">1980</span> <span class="text-xs font-normal text-stone-500">ккал</span></span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 mt-2.5 text-center">
+                            <div class="bg-white rounded-lg py-1.5 px-2 border border-sage-100">
+                                <div class="text-[11px] text-stone-400">Белки</div>
+                                <div class="text-xs font-bold text-stone-800"><span id="calc-res-p">124</span> г</div>
+                            </div>
+                            <div class="bg-white rounded-lg py-1.5 px-2 border border-sage-100">
+                                <div class="text-[11px] text-stone-400">Жиры</div>
+                                <div class="text-xs font-bold text-stone-800"><span id="calc-res-f">66</span> г</div>
+                            </div>
+                            <div class="bg-white rounded-lg py-1.5 px-2 border border-sage-100">
+                                <div class="text-[11px] text-stone-400">Углеводы</div>
+                                <div class="text-xs font-bold text-stone-800"><span id="calc-res-c">223</span> г</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="applyCustomCalories()"
+                        class="w-full py-2.5 px-4 bg-sage-600 hover:bg-sage-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Применить к меню</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Панель настроек меню -->
+        <section class="bg-white rounded-2xl p-4 sm:p-6 border border-stone-200/70 card-shadow space-y-5">
+            
+            <!-- Переключатель режима готовки -->
+            <div class="pb-4 border-b border-stone-100">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                        Режим готовки и планирования
+                    </label>
+                    <span class="text-xs text-stone-500" id="mode-hint">Готовим простые блюда каждый день за 10–25 минут</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-cream-100 p-1.5 rounded-xl" id="mode-selector">
+                    <button type="button" data-mode="daily" onclick="setCookingMode('daily')"
+                        class="mode-btn py-2.5 px-4 rounded-xl text-left transition-all duration-200 flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="flame" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold leading-tight">Каждый день свежее</div>
+                            <div class="text-xs opacity-75 mt-0.5">Меню на 1 день, готовка перед едой</div>
+                        </div>
+                    </button>
+
+                    <button type="button" data-mode="batch" onclick="setCookingMode('batch')"
+                        class="mode-btn py-2.5 px-4 rounded-xl text-left transition-all duration-200 flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="snowflake" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold leading-tight">Готовка 2–3 раза в неделю</div>
+                            <div class="text-xs opacity-75 mt-0.5">С заготовками, заморозкой и сборкой за 5 мин</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+                
+                <!-- Выбор цели / калорийности -->
+                <div class="lg:col-span-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400">
+                            1. Калорийность (на 1 человека)
+                        </label>
+                        <button type="button" onclick="toggleCalcPanel(true)" class="text-xs font-semibold text-sage-600 hover:text-sage-700 underline decoration-dotted">
+                            Подобрать точную норму →
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-cream-100 p-1.5 rounded-xl" id="goal-selector">
+                        <button type="button" data-goal="loss" onclick="setGoal('loss')" 
+                            class="goal-btn py-2 px-2 rounded-lg text-center transition-all duration-200 flex flex-col items-center justify-center">
+                            <span class="text-xs sm:text-sm font-bold">Похудение</span>
+                            <span class="text-[11px] opacity-80">~1600 ккал</span>
+                        </button>
+                        <button type="button" data-goal="maintain" onclick="setGoal('maintain')" 
+                            class="goal-btn py-2 px-2 rounded-lg text-center transition-all duration-200 flex flex-col items-center justify-center">
+                            <span class="text-xs sm:text-sm font-bold">Баланс</span>
+                            <span class="text-[11px] opacity-80">~2100 ккал</span>
+                        </button>
+                        <button type="button" data-goal="gain" onclick="setGoal('gain')" 
+                            class="goal-btn py-2 px-2 rounded-lg text-center transition-all duration-200 flex flex-col items-center justify-center">
+                            <span class="text-xs sm:text-sm font-bold">Набор массы</span>
+                            <span class="text-[11px] opacity-80">~2700 ккал</span>
+                        </button>
+                        <button type="button" data-goal="custom" onclick="selectCustomGoal()" 
+                            class="goal-btn py-2 px-2 rounded-lg text-center transition-all duration-200 flex flex-col items-center justify-center">
+                            <span class="text-xs sm:text-sm font-bold">Своя норма</span>
+                            <span class="text-[11px] opacity-80" id="custom-goal-btn-sub">Рассчитать</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Количество человек -->
+                <div class="lg:col-span-3">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">
+                        2. Количество человек
+                    </label>
+                    <div class="flex items-center justify-between bg-cream-100 p-1.5 rounded-xl h-[54px]">
+                        <button type="button" onclick="changeServings(-1)" aria-label="Уменьшить количество человек"
+                            class="w-10 h-10 rounded-lg bg-white text-stone-700 hover:bg-sage-50 hover:text-sage-600 flex items-center justify-center shadow-sm transition active:scale-90">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                        </button>
+                        <div class="text-center">
+                            <span id="servings-display" class="font-display font-bold text-lg text-stone-800">2</span>
+                            <span id="servings-label" class="text-sm text-stone-600 ml-1">человека</span>
+                        </div>
+                        <button type="button" onclick="changeServings(1)" aria-label="Увеличить количество человек"
+                            class="w-10 h-10 rounded-lg bg-white text-stone-700 hover:bg-sage-50 hover:text-sage-600 flex items-center justify-center shadow-sm transition active:scale-90">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Кнопка генерации -->
+                <div class="lg:col-span-3">
+                    <button type="button" onclick="generateFullMenu()" 
+                        class="w-full h-[54px] bg-sage-500 hover:bg-sage-600 active:bg-sage-700 text-white font-semibold rounded-xl px-4 flex items-center justify-center gap-2 shadow-sm shadow-sage-500/20 transition-all active:scale-[0.98]">
+                        <i data-lucide="refresh-cw" class="w-5 h-5 shrink-0" id="refresh-icon"></i>
+                        <span id="generate-btn-text">Новое меню</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Предпочтения и исключения -->
+            <div class="pt-4 border-t border-stone-100">
+                <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5">
+                    3. Предпочтения и фильтры
+                </span>
+                <div class="flex flex-wrap gap-2" id="filters-container">
+                    <button type="button" data-filter="noDairy" onclick="toggleFilter('noDairy')" 
+                        class="filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none">
+                        <i data-lucide="milk-off" class="w-4 h-4"></i>
+                        <span>Без молочки</span>
+                    </button>
+                    <button type="button" data-filter="vegetarian" onclick="toggleFilter('vegetarian')" 
+                        class="filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none">
+                        <i data-lucide="leaf" class="w-4 h-4"></i>
+                        <span>Без мяса (вегетарианское)</span>
+                    </button>
+                    <button type="button" data-filter="glutenFree" onclick="toggleFilter('glutenFree')" 
+                        class="filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none">
+                        <i data-lucide="wheat-off" class="w-4 h-4"></i>
+                        <span>Без глютена</span>
+                    </button>
+                    <button type="button" data-filter="noFish" onclick="toggleFilter('noFish')" 
+                        class="filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none">
+                        <i data-lucide="fish-off" class="w-4 h-4"></i>
+                        <span>Без рыбы</span>
+                    </button>
+                    <button type="button" data-filter="quick" onclick="toggleFilter('quick')" 
+                        class="filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                        <span>Быстро (до 20 мин)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Итоговая сводка КБЖУ за день -->
+        <section class="bg-white rounded-2xl p-4 sm:p-6 border border-stone-200/70 card-shadow">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="font-display font-bold text-lg sm:text-xl text-stone-800 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-sage-500"></i>
+                        <span id="summary-title">Итоговая сводка за день</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-stone-500" id="summary-subtitle">
+                        Расчет на 1 человека и на всю компанию (2 чел.)
+                    </p>
+                </div>
+                <div class="inline-flex items-center gap-2 bg-sage-50 text-sage-700 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold self-start sm:self-auto">
+                    <span>Цель:</span>
+                    <span id="target-kcal-badge">2100 ккал / чел</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Калории -->
+                <div class="bg-cream-50 rounded-xl p-3.5 border border-stone-200/60">
+                    <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                        <span>Калории</span>
+                        <span id="kcal-percent" class="font-semibold text-sage-600">100%</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="total-kcal-one" class="font-display font-extrabold text-xl sm:text-2xl text-stone-800">0</span>
+                        <span class="text-xs text-stone-500">ккал / чел</span>
+                    </div>
+                    <div class="text-xs text-stone-500 mt-1" id="total-kcal-all">Всего: 0 ккал</div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full mt-2.5 overflow-hidden">
+                        <div id="bar-kcal" class="h-full bg-sage-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Белки -->
+                <div class="bg-cream-50 rounded-xl p-3.5 border border-stone-200/60">
+                    <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                        <span>Белки</span>
+                        <span id="protein-share" class="font-medium text-stone-400">0%</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="total-protein-one" class="font-display font-extrabold text-xl sm:text-2xl text-stone-800">0</span>
+                        <span class="text-xs text-stone-500">г / чел</span>
+                    </div>
+                    <div class="text-xs text-stone-500 mt-1" id="total-protein-all">Всего: 0 г</div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full mt-2.5 overflow-hidden">
+                        <div id="bar-protein" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Жиры -->
+                <div class="bg-cream-50 rounded-xl p-3.5 border border-stone-200/60">
+                    <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                        <span>Жиры</span>
+                        <span id="fat-share" class="font-medium text-stone-400">0%</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="total-fat-one" class="font-display font-extrabold text-xl sm:text-2xl text-stone-800">0</span>
+                        <span class="text-xs text-stone-500">г / чел</span>
+                    </div>
+                    <div class="text-xs text-stone-500 mt-1" id="total-fat-all">Всего: 0 г</div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full mt-2.5 overflow-hidden">
+                        <div id="bar-fat" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Углеводы -->
+                <div class="bg-cream-50 rounded-xl p-3.5 border border-stone-200/60">
+                    <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                        <span>Углеводы</span>
+                        <span id="carbs-share" class="font-medium text-stone-400">0%</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="total-carbs-one" class="font-display font-extrabold text-xl sm:text-2xl text-stone-800">0</span>
+                        <span class="text-xs text-stone-500">г / чел</span>
+                    </div>
+                    <div class="text-xs text-stone-500 mt-1" id="total-carbs-all">Всего: 0 г</div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full mt-2.5 overflow-hidden">
+                        <div id="bar-carbs" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Основная рабочая область: Карточки блюд + Список покупок -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Левая колонка (8 cols): Дневной рацион ИЛИ Режим заготовок -->
+            <div class="lg:col-span-8 space-y-5">
+
+                <!-- БЛОК РЕЖИМА ЗАГОТОВОК (показывается только при mode === 'batch') -->
+                <div id="batch-prep-wrapper" class="hidden space-y-5 animate-fade-in">
+                    <!-- Карточка «День заготовки» -->
+                    <section class="bg-white rounded-2xl p-4 sm:p-6 border-2 border-sky-500/25 card-shadow">
+                        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-stone-100">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="chef-hat" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 text-sky-700 text-xs font-bold mb-1">
+                                        Цикл на 3 дня (повторяем 2 раза в неделю: Вс и Ср)
+                                    </div>
+                                    <h2 class="font-display font-bold text-lg sm:text-xl text-stone-800">
+                                        День заготовки: готовим базу сразу на 3 дня
+                                    </h2>
+                                    <p class="text-xs sm:text-sm text-stone-500 mt-0.5" id="batch-prep-subtitle">
+                                        1,5 часа на кухне в воскресенье и среду — и 3 дня только разогреваете или собираете еду за 5 минут
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Список заготовок (холодильник + морозилка) -->
+                        <div id="batch-prep-tasks" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-4">
+                            <!-- Генерируется через JS -->
+                        </div>
+                    </section>
+
+                    <!-- Вкладки дней цикла (День 1, День 2, День 3) -->
+                    <div class="bg-white rounded-2xl p-3 sm:p-4 border border-stone-200/70 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="calendar-check" class="w-5 h-5 text-sage-600"></i>
+                            <span class="font-display font-bold text-base text-stone-800">Сборка меню по дням:</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 bg-cream-100 p-1 rounded-xl" id="batch-day-tabs">
+                            <button type="button" data-day="1" onclick="setBatchDay(1)" class="batch-day-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">День 1 (Свежее)</button>
+                            <button type="button" data-day="2" onclick="setBatchDay(2)" class="batch-day-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">День 2 (Из холодил.)</button>
+                            <button type="button" data-day="3" onclick="setBatchDay(3)" class="batch-day-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">День 3 (Заморозка)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Заголовок списка приемов пищи -->
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-xl text-stone-800 flex items-center gap-2">
+                        <i data-lucide="calendar-days" class="w-5 h-5 text-sage-500"></i>
+                        <span id="meals-section-title">Рацион на день</span>
+                    </h2>
+                    <span class="text-xs text-stone-500 bg-white px-2.5 py-1 rounded-lg border border-stone-200" id="meals-section-badge">
+                        4 приема пищи
+                    </span>
+                </div>
+
+                <!-- Контейнер для карточек приемов пищи -->
+                <div id="meals-container" class="space-y-4">
+                    <!-- Карточки генерируются через JS -->
+                </div>
+            </div>
+
+            <!-- Правая колонка (4 cols): Список покупок -->
+            <aside class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/70 card-shadow lg:sticky lg:top-20">
+                <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-stone-800 flex items-center gap-2">
+                            <i data-lucide="shopping-basket" class="w-5 h-5 text-sage-500"></i>
+                            Список покупок
+                        </h2>
+                        <p class="text-xs text-stone-500 mt-0.5" id="shopping-subtitle">На 2 чел. • продукты суммированы</p>
+                    </div>
+                    <span id="shopping-count" class="text-xs font-bold bg-sage-100 text-sage-700 px-2.5 py-1 rounded-full">0</span>
+                </div>
+
+                <!-- Список ингредиентов -->
+                <ul id="shopping-list" class="divide-y divide-stone-100 my-2 max-h-[420px] overflow-y-auto pr-1">
+                    <!-- Элементы списка генерируются через JS -->
+                </ul>
+
+                <!-- Кнопки управления списком -->
+                <div class="pt-3 border-t border-stone-100 space-y-2">
+                    <button type="button" onclick="copyShoppingList()" 
+                        class="w-full py-2.5 px-4 bg-stone-800 hover:bg-stone-900 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Скопировать список</span>
+                    </button>
+                    <button type="button" onclick="resetCheckedItems()" id="reset-checked-btn"
+                        class="hidden w-full py-2 px-3 bg-cream-100 hover:bg-cream-200 text-stone-600 text-xs font-medium rounded-xl transition">
+                        Снять отметки о покупке
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+    </main>
+
+    <!-- Футер -->
+    <footer class="mt-12 border-t border-stone-200/70 bg-white py-6 text-center text-xs text-stone-400">
+        <div class="max-w-6xl mx-auto px-4">
+            <p>ПростоЕда — удобный конструктор домашнего рациона из простых и доступных продуктов.</p>
+            <p class="mt-1">Калорийность и вес продуктов указаны для сырого/исходного состояния.</p>
+        </div>
+    </footer>
+
+    <!-- Всплывающее уведомление (Toast) вместо alert() -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="bg-stone-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Скопировано в буфер обмена!</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * БАЗА РЕЦЕПТОВ (Базовая порция рассчитана на 1 человека при цели "Баланс" ~2100 ккал/день).
+         * При выборе цели "Похудение" или "Набор массы" применяется коэффициент масштабирования граммовок.
+         * Теги диет:
+         * - noDairy: без молочных продуктов
+         * - vegetarian: без мяса и рыбы
+         * - glutenFree: без глютена
+         * - noFish: без рыбы и морепродуктов
+         * - quick: время приготовления <= 20 минут
+         */
+        const RECIPES_DB = [
+            // ================= ЗАВТРАКИ =================
+            {
+                id: 'b1',
+                mealType: 'breakfast',
+                title: 'Овсяная каша с бананом и арахисовой пастой',
+                time: 10,
+                tags: ['noDairy', 'vegetarian', 'noFish', 'quick'],
+                baseKcal: 460,
+                baseProtein: 13,
+                baseFat: 14,
+                baseCarbs: 70,
+                ingredients: [
+                    { name: 'Овсяные хлопья', amount: 70, unit: 'г', category: 'Крупы' },
+                    { name: 'Банан', amount: 100, unit: 'г', category: 'Фрукты' },
+                    { name: 'Арахисовая паста (или орехи)', amount: 15, unit: 'г', category: 'Бакалея' },
+                    { name: 'Вода', amount: 200, unit: 'мл', skipShopping: true }
+                ],
+                steps: [
+                    'Залейте овсяные хлопья кипятком или варите на воде 5–7 минут до мягкости, добавив щепотку соли.',
+                    'Нарежьте банан кружочками и выложите сверху на готовую кашу.',
+                    'Добавьте ложку арахисовой пасты или горсть измельченных орехов перед подачей.'
+                ]
+            },
+            {
+                id: 'b2',
+                mealType: 'breakfast',
+                title: 'Яичница-болтунья с тостами и свежими овощами',
+                time: 12,
+                tags: ['noDairy', 'vegetarian', 'noFish', 'quick'],
+                baseKcal: 480,
+                baseProtein: 23,
+                baseFat: 24,
+                baseCarbs: 42,
+                ingredients: [
+                    { name: 'Яйцо куриное', amount: 3, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Хлеб цельнозерновой', amount: 60, unit: 'г', category: 'Хлеб' },
+                    { name: 'Помидор', amount: 100, unit: 'г', category: 'Овощи' },
+                    { name: 'Огурец', amount: 80, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Подсушите ломтики хлеба на сухой сковороде или в тостере до легкой хрустящей корочки.',
+                    'Взбейте яйца вилкой со щепоткой соли и обжарьте на капле масла 3–4 минуты, постоянно помешивая.',
+                    'Подавайте с нарезанными свежими помидорами и огурцами.'
+                ]
+            },
+            {
+                id: 'b3',
+                mealType: 'breakfast',
+                title: 'Творог с яблоком, корицей и медом',
+                time: 7,
+                tags: ['vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 450,
+                baseProtein: 34,
+                baseFat: 12,
+                baseCarbs: 50,
+                ingredients: [
+                    { name: 'Творог 5%', amount: 180, unit: 'г', category: 'Яйца и молочное' },
+                    { name: 'Яблоко', amount: 150, unit: 'г', category: 'Фрукты' },
+                    { name: 'Сметана 15%', amount: 25, unit: 'г', category: 'Яйца и молочное' },
+                    { name: 'Мед', amount: 15, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Нарежьте яблоко небольшими кубиками или натрите на крупной терке.',
+                    'Смешайте творог со сметаной и медом до однородной нежной консистенции.',
+                    'Добавьте яблоки и посыпьте щепоткой молотой корицы по вкусу.'
+                ]
+            },
+            {
+                id: 'b4',
+                mealType: 'breakfast',
+                title: 'Гречневая каша с вареными яйцами и зеленью',
+                time: 18,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 470,
+                baseProtein: 22,
+                baseFat: 18,
+                baseCarbs: 54,
+                ingredients: [
+                    { name: 'Гречка (сухая)', amount: 75, unit: 'г', category: 'Крупы' },
+                    { name: 'Яйцо куриное', amount: 2, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' },
+                    { name: 'Зелень свежая (укроп/лук)', amount: 15, unit: 'г', category: 'Овощи' }
+                ],
+                steps: [
+                    'Промойте гречку, залейте водой (1:2), посолите и варите под крышкой 15 минут до впитывания воды.',
+                    'Параллельно отварите яйца вкрутую (8–9 минут после закипания), остудите в холодной воде и очистите.',
+                    'Заправьте горячую гречку маслом, выложите нарезанные яйца и посыпьте свежей зеленью.'
+                ]
+            },
+            {
+                id: 'b5',
+                mealType: 'breakfast',
+                title: 'Омлет с сыром и помидорами',
+                time: 12,
+                tags: ['vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 490,
+                baseProtein: 29,
+                baseFat: 34,
+                baseCarbs: 15,
+                ingredients: [
+                    { name: 'Яйцо куриное', amount: 3, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Молоко 2.5%', amount: 60, unit: 'мл', category: 'Яйца и молочное' },
+                    { name: 'Сыр твердый', amount: 35, unit: 'г', category: 'Яйца и молочное' },
+                    { name: 'Помидор', amount: 120, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 6, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Нарежьте помидор дольками и слегка обжарьте на сковороде 2 минуты.',
+                    'Взбейте яйца с молоком и солью, залейте помидоры и готовьте под крышкой на слабом огне 5–6 минут.',
+                    'За минуту до готовности посыпьте омлет тертым сыром, чтобы он расплавился.'
+                ]
+            },
+
+            // ================= ОБЕДЫ =================
+            {
+                id: 'l1',
+                mealType: 'lunch',
+                title: 'Куриная грудка на сковороде с гречкой и салатом',
+                time: 25,
+                tags: ['noDairy', 'glutenFree', 'noFish'],
+                baseKcal: 670,
+                baseProtein: 48,
+                baseFat: 18,
+                baseCarbs: 76,
+                ingredients: [
+                    { name: 'Куриная грудка (филе)', amount: 160, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Гречка (сухая)', amount: 90, unit: 'г', category: 'Крупы' },
+                    { name: 'Огурец', amount: 100, unit: 'г', category: 'Овощи' },
+                    { name: 'Помидор', amount: 100, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Отварите гречку до готовности в подсоленной воде (около 15 минут).',
+                    'Нарежьте куриную грудку пластами, посолите, поперчите и обжарьте на разогретой сковороде по 4–5 минут с каждой стороны.',
+                    'Нарежьте огурец и помидор, заправьте салат оставшимся маслом и подавайте к курице с гречкой.'
+                ]
+            },
+            {
+                id: 'l2',
+                mealType: 'lunch',
+                title: 'Рис с тушеной курицей, морковью и луком',
+                time: 30,
+                tags: ['noDairy', 'glutenFree', 'noFish'],
+                baseKcal: 690,
+                baseProtein: 44,
+                baseFat: 19,
+                baseCarbs: 83,
+                ingredients: [
+                    { name: 'Куриная грудка (филе)', amount: 150, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Рис (сухой)', amount: 95, unit: 'г', category: 'Крупы' },
+                    { name: 'Морковь', amount: 70, unit: 'г', category: 'Овощи' },
+                    { name: 'Лук репчатый', amount: 50, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Нарежьте курицу небольшими кусочками, лук — кубиками, морковь натрите на терке.',
+                    'Обжарьте овощи с курицей на масле 7 минут, затем добавьте промытый рис и залейте горячей водой (1:2).',
+                    'Посолите, накройте крышкой и тушите на минимальном огне 18–20 минут до готовности риса.'
+                ]
+            },
+            {
+                id: 'l3',
+                mealType: 'lunch',
+                title: 'Запеченный картофель с минтаем и капустным салатом',
+                time: 35,
+                tags: ['noDairy', 'glutenFree'],
+                baseKcal: 640,
+                baseProtein: 42,
+                baseFat: 17,
+                baseCarbs: 78,
+                ingredients: [
+                    { name: 'Филе минтая (или трески)', amount: 180, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Картофель', amount: 280, unit: 'г', category: 'Овощи' },
+                    { name: 'Капуста белокочанная', amount: 130, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 14, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Нарежьте картофель дольками, сбрызните частью масла, посолите и запекайте в духовке при 200°C 25–30 минут.',
+                    'За 15 минут до конца выложите рядом филе минтая со специями.',
+                    'Тонко нашинкуйте капусту, помните руками с щепоткой соли и заправьте маслом.'
+                ]
+            },
+            {
+                id: 'l4',
+                mealType: 'lunch',
+                title: 'Чечевичное рагу с картофелем и морковью',
+                time: 25,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish'],
+                baseKcal: 650,
+                baseProtein: 28,
+                baseFat: 15,
+                baseCarbs: 98,
+                ingredients: [
+                    { name: 'Чечевица красная (сухая)', amount: 90, unit: 'г', category: 'Крупы' },
+                    { name: 'Картофель', amount: 200, unit: 'г', category: 'Овощи' },
+                    { name: 'Морковь', amount: 80, unit: 'г', category: 'Овощи' },
+                    { name: 'Лук репчатый', amount: 50, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Обжарьте мелко нарезанный лук и тертую морковь на масле в глубокой сковороде или сотейнике 4 минуты.',
+                    'Добавьте нарезанный кубиками картофель, промытую чечевицу и залейте водой так, чтобы она покрывала продукты.',
+                    'Тушите под крышкой 15–18 минут до мягкости картофеля и чечевицы, в конце посолите.'
+                ]
+            },
+            {
+                id: 'l5',
+                mealType: 'lunch',
+                title: 'Быстрые макароны с куриным филе в томатном соусе',
+                time: 20,
+                tags: ['noDairy', 'noFish', 'quick'],
+                baseKcal: 680,
+                baseProtein: 45,
+                baseFat: 16,
+                baseCarbs: 86,
+                ingredients: [
+                    { name: 'Макароны из твердых сортов', amount: 90, unit: 'г', category: 'Крупы' },
+                    { name: 'Куриная грудка (филе)', amount: 150, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Помидор (или томатная паста)', amount: 140, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Поставьте вариться макароны в кипящей подсоленной воде согласно инструкции на упаковке (8–10 минут).',
+                    'Тем временем нарежьте курицу кусочками, обжарьте 5 минут, добавьте мелко нарезанный помидор и потушите еще 4 минуты.',
+                    'Смешайте готовые макароны с курицей в сковороде и прогрейте 1 минуту.'
+                ]
+            },
+            {
+                id: 'l6',
+                mealType: 'lunch',
+                title: 'Гречка с грибами, луком и жареным яйцом',
+                time: 20,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 640,
+                baseProtein: 27,
+                baseFat: 24,
+                baseCarbs: 78,
+                ingredients: [
+                    { name: 'Гречка (сухая)', amount: 95, unit: 'г', category: 'Крупы' },
+                    { name: 'Шампиньоны', amount: 150, unit: 'г', category: 'Овощи' },
+                    { name: 'Яйцо куриное', amount: 2, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Лук репчатый', amount: 50, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Отварите гречку до готовности (15 минут).',
+                    'Нарежьте шампиньоны пластинками, лук — полукольцами, обжарьте на масле до румяности (7–8 минут) и перемешайте с гречкой.',
+                    'На той же сковороде пожарьте глазунью и выложите сверху при подаче.'
+                ]
+            },
+
+            // ================= УЖИНЫ =================
+            {
+                id: 'd1',
+                mealType: 'dinner',
+                title: 'Куриные котлеты на сковороде с тушеной капустой',
+                time: 25,
+                tags: ['noDairy', 'glutenFree', 'noFish'],
+                baseKcal: 540,
+                baseProtein: 44,
+                baseFat: 22,
+                baseCarbs: 38,
+                ingredients: [
+                    { name: 'Куриный фарш (или грудка)', amount: 160, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Капуста белокочанная', amount: 220, unit: 'г', category: 'Овощи' },
+                    { name: 'Морковь', amount: 60, unit: 'г', category: 'Овощи' },
+                    { name: 'Лук репчатый', amount: 40, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Смешайте куриный фарш с тертым луком и солью, сформируйте 2–3 небольшие котлеты и обжарьте по 4 минуты с каждой стороны.',
+                    'Нашинкуйте капусту и натрите морковь, выложите в сковороду с небольшим количеством воды и масла.',
+                    'Тушите овощи под крышкой 15 минут до мягкости.'
+                ]
+            },
+            {
+                id: 'd2',
+                mealType: 'dinner',
+                title: 'Минтай, тушенный с морковью и луком, и отварной рис',
+                time: 20,
+                tags: ['noDairy', 'glutenFree', 'quick'],
+                baseKcal: 530,
+                baseProtein: 38,
+                baseFat: 14,
+                baseCarbs: 62,
+                ingredients: [
+                    { name: 'Филе минтая (или хека)', amount: 170, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Рис (сухой)', amount: 65, unit: 'г', category: 'Крупы' },
+                    { name: 'Морковь', amount: 70, unit: 'г', category: 'Овощи' },
+                    { name: 'Лук репчатый', amount: 50, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Отварите рис в подсоленной воде (15–18 минут).',
+                    'Нарежьте рыбу порционными кусками, выложите в сковороду с луком и тертой морковью, добавьте 3–4 ст. ложки воды.',
+                    'Посолите и тушите под крышкой на среднем огне 12 минут.'
+                ]
+            },
+            {
+                id: 'd3',
+                mealType: 'dinner',
+                title: 'Теплый салат с фасолью, яйцом и свежими овощами',
+                time: 15,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 520,
+                baseProtein: 26,
+                baseFat: 20,
+                baseCarbs: 56,
+                ingredients: [
+                    { name: 'Фасоль консервированная', amount: 150, unit: 'г', category: 'Бакалея' },
+                    { name: 'Яйцо куриное', amount: 2, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Помидор', amount: 120, unit: 'г', category: 'Овощи' },
+                    { name: 'Огурец', amount: 100, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Отварите яйца вкрутую (8 минут), остудите и нарежьте крупными дольками.',
+                    'Слейте жидкость с фасоли, промойте ее и соедините в миске с нарезанными огурцами и помидорами.',
+                    'Добавьте яйца, зелень, посолите и заправьте растительным маслом.'
+                ]
+            },
+            {
+                id: 'd4',
+                mealType: 'dinner',
+                title: 'Запеканка из творога с бананом (легкий ужин)',
+                time: 25,
+                tags: ['vegetarian', 'glutenFree', 'noFish'],
+                baseKcal: 510,
+                baseProtein: 36,
+                baseFat: 15,
+                baseCarbs: 56,
+                ingredients: [
+                    { name: 'Творог 5%', amount: 180, unit: 'г', category: 'Яйца и молочное' },
+                    { name: 'Яйцо куриное', amount: 1, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Банан', amount: 110, unit: 'г', category: 'Фрукты' },
+                    { name: 'Сметана 15%', amount: 25, unit: 'г', category: 'Яйца и молочное' }
+                ],
+                steps: [
+                    'Разомните банан вилкой, добавьте творог и яйцо, тщательно перемешайте.',
+                    'Выложите массу в небольшую форму и запекайте в духовке при 180°C около 20 минут (или в микроволновке 5–6 минут).',
+                    'Подавайте теплой со сметаной.'
+                ]
+            },
+            {
+                id: 'd5',
+                mealType: 'dinner',
+                title: 'Отварной картофель с зеленым горошком и куриной грудкой',
+                time: 20,
+                tags: ['noDairy', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 550,
+                baseProtein: 42,
+                baseFat: 14,
+                baseCarbs: 62,
+                ingredients: [
+                    { name: 'Куриная грудка (филе)', amount: 140, unit: 'г', category: 'Мясо и рыба' },
+                    { name: 'Картофель', amount: 220, unit: 'г', category: 'Овощи' },
+                    { name: 'Горошек зеленый консервированный', amount: 80, unit: 'г', category: 'Бакалея' },
+                    { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Очистите картофель, нарежьте крупными кубиками и отварите в подсоленной воде 15 минут.',
+                    'Параллельно быстро обжарьте нарезанную полосками куриную грудку на сковороде (7–8 минут).',
+                    'Подавайте картофель с курицей, добавив зеленый горошек и заправив маслом.'
+                ]
+            },
+
+            // ================= ПЕРЕКУСЫ =================
+            {
+                id: 's1',
+                mealType: 'snack',
+                title: 'Яблоко с грецкими орехами',
+                time: 3,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 420,
+                baseProtein: 7,
+                baseFat: 24,
+                baseCarbs: 44,
+                ingredients: [
+                    { name: 'Яблоко', amount: 200, unit: 'г', category: 'Фрукты' },
+                    { name: 'Грецкие орехи (или арахис)', amount: 35, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Вымойте яблоки и нарежьте удобными дольками.',
+                    'Дополните порцией орехов для долгого чувства сытости.'
+                ]
+            },
+            {
+                id: 's2',
+                mealType: 'snack',
+                title: 'Бутерброд с сыром и огурцом + банан',
+                time: 5,
+                tags: ['vegetarian', 'noFish', 'quick'],
+                baseKcal: 430,
+                baseProtein: 16,
+                baseFat: 14,
+                baseCarbs: 60,
+                ingredients: [
+                    { name: 'Хлеб цельнозерновой', amount: 60, unit: 'г', category: 'Хлеб' },
+                    { name: 'Сыр твердый', amount: 35, unit: 'г', category: 'Яйца и молочное' },
+                    { name: 'Огурец', amount: 70, unit: 'г', category: 'Овощи' },
+                    { name: 'Банан', amount: 120, unit: 'г', category: 'Фрукты' }
+                ],
+                steps: [
+                    'Нарежьте хлеб, положите сверху ломтики сыра и кружочки свежего огурца.',
+                    'На десерт — спелый банан.'
+                ]
+            },
+            {
+                id: 's3',
+                mealType: 'snack',
+                title: 'Кефир с бананом и овсяными хлопьями (смузи или вприкуску)',
+                time: 5,
+                tags: ['vegetarian', 'noFish', 'quick'],
+                baseKcal: 410,
+                baseProtein: 15,
+                baseFat: 10,
+                baseCarbs: 64,
+                ingredients: [
+                    { name: 'Кефир 2.5%', amount: 250, unit: 'мл', category: 'Яйца и молочное' },
+                    { name: 'Банан', amount: 130, unit: 'г', category: 'Фрукты' },
+                    { name: 'Овсяные хлопья', amount: 35, unit: 'г', category: 'Крупы' }
+                ],
+                steps: [
+                    'Взбейте кефир, банан и овсяные хлопья блендером до однородного смузи (или просто съешьте банан, запивая кефиром).',
+                    'Дайте постоять 2–3 минуты, чтобы хлопья стали мягкими.'
+                ]
+            },
+            {
+                id: 's4',
+                mealType: 'snack',
+                title: 'Хлебцы с хумусом (или фасолевой пастой) и морковью',
+                time: 5,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 400,
+                baseProtein: 14,
+                baseFat: 14,
+                baseCarbs: 54,
+                ingredients: [
+                    { name: 'Хлебцы гречневые/рисовые', amount: 45, unit: 'г', category: 'Хлеб' },
+                    { name: 'Фасоль консервированная', amount: 120, unit: 'г', category: 'Бакалея' },
+                    { name: 'Морковь', amount: 100, unit: 'г', category: 'Овощи' },
+                    { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                ],
+                steps: [
+                    'Разомните консервированную фасоль вилкой с каплей масла, солью и щепоткой чеснока или специй до состояния паштета.',
+                    'Намажьте пасту на хлебцы и подавайте с нарезанной брусочками свежей морковью.'
+                ]
+            },
+            {
+                id: 's5',
+                mealType: 'snack',
+                title: 'Вареные яйца с хлебцами и помидором',
+                time: 10,
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish', 'quick'],
+                baseKcal: 390,
+                baseProtein: 20,
+                baseFat: 16,
+                baseCarbs: 40,
+                ingredients: [
+                    { name: 'Яйцо куриное', amount: 2, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' },
+                    { name: 'Хлебцы гречневые/рисовые', amount: 45, unit: 'г', category: 'Хлеб' },
+                    { name: 'Помидор', amount: 120, unit: 'г', category: 'Овощи' }
+                ],
+                steps: [
+                    'Отварите яйца вкрутую (8 минут после закипания) и очистите.',
+                    'Подавайте с хрустящими хлебцами и нарезанным помидором.'
+                ]
+            }
+        ];
+
+        /**
+         * БАЗА ЗАГОТОВОК И ЗАМОРОЗОК ДЛЯ РЕЖИМА «ГОТОВКА 2–3 РАЗА В НЕДЕЛЮ» (цикл на 3 дня)
+         * Каждый план содержит:
+         * - prepTasks: что готовим в День заготовки (с хранением в холодильнике или заморозкой)
+         * - days: 3 дня рациона (breakfast, lunch, dinner, snack) со сборкой из заготовок за 5-10 минут
+         */
+        const BATCH_PLANS_DB = [
+            {
+                id: 'bp_classic',
+                tags: ['noDairy', 'glutenFree', 'noFish'],
+                prepTasks: [
+                    {
+                        title: 'Запеченное куриное филе (на 6 порций)',
+                        storage: 'fridge',
+                        storageLabel: 'В холодильник (до 3 дней)',
+                        prepTime: '30 мин в духовке',
+                        ingredients: [
+                            { name: 'Куриная грудка (филе)', amount: 460, unit: 'г', category: 'Мясо и рыба' },
+                            { name: 'Масло растительное', amount: 15, unit: 'г', category: 'Бакалея' }
+                        ],
+                        instruction: 'Натрите филе солью, паприкой и чесноком, смажьте маслом и запеките в фольге при 190°C 25–30 минут. Остудите и уберите в контейнер в холодильник.'
+                    },
+                    {
+                        title: 'Домашние куриные котлеты (в морозилку)',
+                        storage: 'freezer',
+                        storageLabel: 'В морозилку (до 1 мес)',
+                        prepTime: '15 мин лепка',
+                        ingredients: [
+                            { name: 'Куриный фарш', amount: 340, unit: 'г', category: 'Мясо и рыба' },
+                            { name: 'Лук репчатый', amount: 80, unit: 'г', category: 'Овощи' }
+                        ],
+                        instruction: 'Смешайте фарш с тертым луком и солью, сформируйте котлеты на пергаменте и заморозьте. В День 3 пожарьте прямо замороженными под крышкой 12 минут.'
+                    },
+                    {
+                        title: 'Отварная гречка и рис в контейнерах',
+                        storage: 'fridge',
+                        storageLabel: 'В холодильник (до 3 дней)',
+                        prepTime: '20 мин на плите',
+                        ingredients: [
+                            { name: 'Гречка (сухая)', amount: 250, unit: 'г', category: 'Крупы' },
+                            { name: 'Рис (сухой)', amount: 180, unit: 'г', category: 'Крупы' }
+                        ],
+                        instruction: 'Сварите сразу две кастрюли гарнира на 3 дня вперед. Остудите и разложите по двум контейнерам — останется только разогреть.'
+                    },
+                    {
+                        title: 'Тушеные овощи + вареные яйца впрок',
+                        storage: 'fridge',
+                        storageLabel: 'В холодильник (до 3 дней)',
+                        prepTime: '15 мин',
+                        ingredients: [
+                            { name: 'Капуста белокочанная', amount: 450, unit: 'г', category: 'Овощи' },
+                            { name: 'Морковь', amount: 200, unit: 'г', category: 'Овощи' },
+                            { name: 'Яйцо куриное', amount: 6, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' }
+                        ],
+                        instruction: 'Потушите капусту с тертой морковью на сковороде. Параллельно сварите 6 яиц вкрутую и храните в скорлупе в холодильнике.'
+                    }
+                ],
+                days: {
+                    1: [
+                        {
+                            mealType: 'breakfast',
+                            title: 'Овсянка с бананом и орехами',
+                            time: 7,
+                            prepBadge: 'Сборка за 7 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Свежая утренняя каша, пока остывают заготовки.',
+                            baseKcal: 460, baseProtein: 13, baseFat: 14, baseCarbs: 70,
+                            ingredients: [
+                                { name: 'Овсяные хлопья', amount: 70, unit: 'г', category: 'Крупы' },
+                                { name: 'Банан', amount: 100, unit: 'г', category: 'Фрукты' },
+                                { name: 'Арахисовая паста (или орехи)', amount: 15, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Залейте овсянку кипятком на 5 минут, добавьте нарезанный банан и орехи.']
+                        },
+                        {
+                            mealType: 'lunch',
+                            title: 'Запеченная курица из заготовки с гречкой и огурцом',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Берем готовое филе и гречку из контейнеров (срок хранения до 3 дней).',
+                            baseKcal: 670, baseProtein: 48, baseFat: 18, baseCarbs: 76,
+                            ingredients: [
+                                { name: 'Куриная грудка (из заготовки)', amount: 160, unit: 'г', skipShopping: true },
+                                { name: 'Гречка (из заготовки)', amount: 90, unit: 'г', skipShopping: true },
+                                { name: 'Огурец', amount: 120, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разогрейте порцию гречки и запеченной курицы 2 минуты, нарежьте свежий огурец.']
+                        },
+                        {
+                            mealType: 'dinner',
+                            title: 'Куриное филе с тушеной капустой из заготовки',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Используем вторую порцию запеченной курицы и тушеной капусты.',
+                            baseKcal: 540, baseProtein: 44, baseFat: 20, baseCarbs: 42,
+                            ingredients: [
+                                { name: 'Куриная грудка (из заготовки)', amount: 150, unit: 'г', skipShopping: true },
+                                { name: 'Тушеная капуста с морковью (из заготовки)', amount: 220, unit: 'г', skipShopping: true },
+                                { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разогрейте тушеную капусту и ломтики запеченной куриной грудки на сковороде или в СВЧ за 3 минуты.']
+                        },
+                        {
+                            mealType: 'snack',
+                            title: 'Вареные яйца из заготовки с помидором и хлебцами',
+                            time: 3,
+                            prepBadge: 'Сборка за 3 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Яйца уже сварены в день заготовки — просто очистить.',
+                            baseKcal: 410, baseProtein: 20, baseFat: 16, baseCarbs: 44,
+                            ingredients: [
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true },
+                                { name: 'Хлебцы гречневые/рисовые', amount: 45, unit: 'г', category: 'Хлеб' },
+                                { name: 'Помидор', amount: 120, unit: 'г', category: 'Овощи' }
+                            ],
+                            steps: ['Очистите заранее сваренные яйца, нарежьте помидор и подавайте с хлебцами.']
+                        }
+                    ],
+                    2: [
+                        {
+                            mealType: 'breakfast',
+                            title: 'Гречка из заготовки с вареным яйцом и зеленью',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Обе составляющие уже готовы — разогреваем гречку 2 минуты.',
+                            baseKcal: 470, baseProtein: 22, baseFat: 18, baseCarbs: 54,
+                            ingredients: [
+                                { name: 'Гречка (из заготовки)', amount: 75, unit: 'г', skipShopping: true },
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true },
+                                { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разогрейте гречку с каплей масла, добавьте нарезанные вареные яйца из холодильника.']
+                        },
+                        {
+                            mealType: 'lunch',
+                            title: 'Запеченная курица с рисом из заготовки и помидором',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Остаток запеченного филе (доедаем на 2-й день) + готовый рис.',
+                            baseKcal: 680, baseProtein: 45, baseFat: 18, baseCarbs: 80,
+                            ingredients: [
+                                { name: 'Куриная грудка (из заготовки)', amount: 150, unit: 'г', skipShopping: true },
+                                { name: 'Рис (из заготовки)', amount: 90, unit: 'г', skipShopping: true },
+                                { name: 'Помидор', amount: 130, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разогрейте рис и курицу, дополните свежим помидором.']
+                        },
+                        {
+                            mealType: 'dinner',
+                            title: 'Теплый салат с фасолью, яйцом из заготовки и овощами',
+                            time: 7,
+                            prepBadge: 'Сборка за 7 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Не требует готовки у плиты: открываем фасоль и берем готовые яйца.',
+                            baseKcal: 530, baseProtein: 26, baseFat: 20, baseCarbs: 58,
+                            ingredients: [
+                                { name: 'Фасоль консервированная', amount: 150, unit: 'г', category: 'Бакалея' },
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true },
+                                { name: 'Огурец', amount: 100, unit: 'г', category: 'Овощи' },
+                                { name: 'Помидор', amount: 100, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Смешайте промытую фасоль, нарезанные овощи и вареные яйца из заготовки, заправьте маслом.']
+                        },
+                        {
+                            mealType: 'snack',
+                            title: 'Яблоко с грецкими орехами',
+                            time: 2,
+                            prepBadge: 'Без готовки • 2 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Удобно взять с собой в контейнер на работу или учебу.',
+                            baseKcal: 420, baseProtein: 7, baseFat: 24, baseCarbs: 44,
+                            ingredients: [
+                                { name: 'Яблоко', amount: 200, unit: 'г', category: 'Фрукты' },
+                                { name: 'Грецкие орехи (или арахис)', amount: 35, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Нарежьте яблоко дольками и дополните порцией орехов.']
+                        }
+                    ],
+                    3: [
+                        {
+                            mealType: 'breakfast',
+                            title: 'Овсянка с яблоком и арахисовой пастой',
+                            time: 7,
+                            prepBadge: 'Сборка за 7 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Быстрый завтрак из базовых круп.',
+                            baseKcal: 460, baseProtein: 13, baseFat: 14, baseCarbs: 70,
+                            ingredients: [
+                                { name: 'Овсяные хлопья', amount: 70, unit: 'г', category: 'Крупы' },
+                                { name: 'Яблоко', amount: 130, unit: 'г', category: 'Фрукты' },
+                                { name: 'Арахисовая паста (или орехи)', amount: 15, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Заварите овсяные хлопья кипятком, добавьте кусочки яблока и ореховую пасту.']
+                        },
+                        {
+                            mealType: 'lunch',
+                            title: 'Домашние котлеты из морозилки с рисом и морковью',
+                            time: 12,
+                            prepBadge: 'Из морозилки • 12 мин',
+                            prepBadgeType: 'freezer',
+                            storageNote: 'Достаем полуфабрикат котлет из морозилки (хранятся до 1 мес) и жарим без разморозки.',
+                            baseKcal: 680, baseProtein: 42, baseFat: 22, baseCarbs: 78,
+                            ingredients: [
+                                { name: 'Котлеты куриные (из морозилки)', amount: 170, unit: 'г', skipShopping: true },
+                                { name: 'Рис (из заготовки)', amount: 90, unit: 'г', skipShopping: true },
+                                { name: 'Морковь', amount: 100, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Обжарьте замороженные котлеты по 5–6 минут с каждой стороны под крышкой. Разогрейте рис, натрите свежую морковь.']
+                        },
+                        {
+                            mealType: 'dinner',
+                            title: 'Котлеты из морозилки с тушеной капустой из заготовки',
+                            time: 12,
+                            prepBadge: 'Из морозилки • 12 мин',
+                            prepBadgeType: 'freezer',
+                            storageNote: 'Доедаем остаток тушеной капусты из холодильника + свежие котлеты из морозилки.',
+                            baseKcal: 540, baseProtein: 40, baseFat: 23, baseCarbs: 40,
+                            ingredients: [
+                                { name: 'Котлеты куриные (из морозилки)', amount: 170, unit: 'г', skipShopping: true },
+                                { name: 'Тушеная капуста с морковью (из заготовки)', amount: 230, unit: 'г', skipShopping: true },
+                                { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Доведите котлеты из морозилки до готовности на сковороде, в конце добавьте к ним тушеную капусту для прогрева.']
+                        },
+                        {
+                            mealType: 'snack',
+                            title: 'Хлебцы с фасолевой пастой и бананом',
+                            time: 5,
+                            prepBadge: 'Сборка за 5 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Сборка без варки и жарки.',
+                            baseKcal: 420, baseProtein: 13, baseFat: 12, baseCarbs: 64,
+                            ingredients: [
+                                { name: 'Хлебцы гречневые/рисовые', amount: 45, unit: 'г', category: 'Хлеб' },
+                                { name: 'Фасоль консервированная', amount: 100, unit: 'г', category: 'Бакалея' },
+                                { name: 'Банан', amount: 120, unit: 'г', category: 'Фрукты' }
+                            ],
+                            steps: ['Разомните фасоль вилкой со щепоткой соли на хлебцы, на десерт — банан.']
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'bp_veg',
+                tags: ['noDairy', 'vegetarian', 'glutenFree', 'noFish'],
+                prepTasks: [
+                    {
+                        title: 'Чечевичное рагу с овощами (база на 3 порции)',
+                        storage: 'fridge',
+                        storageLabel: 'В холодильник (до 3 дней)',
+                        prepTime: '25 мин в сотейнике',
+                        ingredients: [
+                            { name: 'Чечевица красная (сухая)', amount: 270, unit: 'г', category: 'Крупы' },
+                            { name: 'Картофель', amount: 550, unit: 'г', category: 'Овощи' },
+                            { name: 'Морковь', amount: 220, unit: 'г', category: 'Овощи' },
+                            { name: 'Лук репчатый', amount: 150, unit: 'г', category: 'Овощи' },
+                            { name: 'Масло растительное', amount: 30, unit: 'г', category: 'Бакалея' }
+                        ],
+                        instruction: 'Потушите лук, морковь, картофель и красную чечевицу в одной кастрюле. Остудите и уберите в холодильник — с каждым днем рагу становится еще насыщеннее.'
+                    },
+                    {
+                        title: 'Отварная гречка и вареные яйца (на 3 дня)',
+                        storage: 'fridge',
+                        storageLabel: 'В холодильник (до 3 дней)',
+                        prepTime: '15 мин на плите',
+                        ingredients: [
+                            { name: 'Гречка (сухая)', amount: 260, unit: 'г', category: 'Крупы' },
+                            { name: 'Яйцо куриное', amount: 8, unit: 'шт.', isPiece: true, category: 'Яйца и молочное' }
+                        ],
+                        instruction: 'Сварите кастрюлю гречки и 8 яиц вкрутую. Храните в холодильнике в закрытом контейнере.'
+                    },
+                    {
+                        title: 'Замороженная зажарка из шампиньонов с луком',
+                        storage: 'freezer',
+                        storageLabel: 'В морозилку (до 1 мес)',
+                        prepTime: '12 мин обжарка',
+                        ingredients: [
+                            { name: 'Шампиньоны', amount: 350, unit: 'г', category: 'Овощи' },
+                            { name: 'Лук репчатый', amount: 120, unit: 'г', category: 'Овощи' },
+                            { name: 'Масло растительное', amount: 15, unit: 'г', category: 'Бакалея' }
+                        ],
+                        instruction: 'Обжарьте нарезанные шампиньоны с луком до испарения влаги, остудите и заморозьте в зип-пакете плоским пластом.'
+                    }
+                ],
+                days: {
+                    1: [
+                        {
+                            mealType: 'breakfast',
+                            title: 'Овсяная каша с бананом и арахисовой пастой',
+                            time: 7,
+                            prepBadge: 'Сборка за 7 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Готовится утром за 5 минут.',
+                            baseKcal: 460, baseProtein: 13, baseFat: 14, baseCarbs: 70,
+                            ingredients: [
+                                { name: 'Овсяные хлопья', amount: 70, unit: 'г', category: 'Крупы' },
+                                { name: 'Банан', amount: 100, unit: 'г', category: 'Фрукты' },
+                                { name: 'Арахисовая паста (или орехи)', amount: 15, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Залейте овсянку кипятком, добавьте банан и арахисовую пасту.']
+                        },
+                        {
+                            mealType: 'lunch',
+                            title: 'Чечевичное рагу из заготовки со свежим огурцом',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Берем готовую порцию рагу из холодильника и разогреваем.',
+                            baseKcal: 650, baseProtein: 28, baseFat: 15, baseCarbs: 98,
+                            ingredients: [
+                                { name: 'Чечевичное рагу (из заготовки)', amount: 350, unit: 'г', skipShopping: true },
+                                { name: 'Огурец', amount: 120, unit: 'г', category: 'Овощи' }
+                            ],
+                            steps: ['Разогрейте чечевичное рагу 3 минуты, подавайте со свежим огурцом.']
+                        },
+                        {
+                            mealType: 'dinner',
+                            title: 'Гречка из заготовки с вареными яйцами и помидором',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Используем готовую гречку и вареные яйца из контейнера.',
+                            baseKcal: 530, baseProtein: 24, baseFat: 18, baseCarbs: 66,
+                            ingredients: [
+                                { name: 'Гречка (из заготовки)', amount: 90, unit: 'г', skipShopping: true },
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true },
+                                { name: 'Помидор', amount: 120, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разогрейте гречку, выложите нарезанные вареные яйца и свежий помидор.']
+                        },
+                        {
+                            mealType: 'snack',
+                            title: 'Яблоко с грецкими орехами',
+                            time: 2,
+                            prepBadge: 'Без готовки • 2 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Идеально для перекуса без готовки.',
+                            baseKcal: 420, baseProtein: 7, baseFat: 24, baseCarbs: 44,
+                            ingredients: [
+                                { name: 'Яблоко', amount: 200, unit: 'г', category: 'Фрукты' },
+                                { name: 'Грецкие орехи (или арахис)', amount: 35, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Нарежьте яблоко и подавайте с орехами.']
+                        }
+                    ],
+                    2: [
+                        {
+                            mealType: 'breakfast',
+                            title: 'Гречка из заготовки с яйцом и зеленью',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Все компоненты уже в холодильнике.',
+                            baseKcal: 470, baseProtein: 22, baseFat: 18, baseCarbs: 54,
+                            ingredients: [
+                                { name: 'Гречка (из заготовки)', amount: 80, unit: 'г', skipShopping: true },
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true },
+                                { name: 'Масло растительное', amount: 8, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разогрейте гречку, добавьте вареные яйца из заготовки.']
+                        },
+                        {
+                            mealType: 'lunch',
+                            title: 'Чечевичное рагу из заготовки с помидором',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Вторая порция чечевичного рагу (срок хранения в холодильнике до 3 дней).',
+                            baseKcal: 650, baseProtein: 28, baseFat: 15, baseCarbs: 98,
+                            ingredients: [
+                                { name: 'Чечевичное рагу (из заготовки)', amount: 350, unit: 'г', skipShopping: true },
+                                { name: 'Помидор', amount: 120, unit: 'г', category: 'Овощи' }
+                            ],
+                            steps: ['Разогрейте рагу и подавайте со свежими овощами.']
+                        },
+                        {
+                            mealType: 'dinner',
+                            title: 'Теплый салат с фасолью и яйцом из заготовки',
+                            time: 5,
+                            prepBadge: 'Сборка за 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Сборка из готовых яиц и консервированной фасоли.',
+                            baseKcal: 520, baseProtein: 26, baseFat: 20, baseCarbs: 56,
+                            ingredients: [
+                                { name: 'Фасоль консервированная', amount: 150, unit: 'г', category: 'Бакалея' },
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true },
+                                { name: 'Огурец', amount: 120, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 12, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Соедините фасоль, нарезанные яйца из холодильника и огурец, заправьте маслом.']
+                        },
+                        {
+                            mealType: 'snack',
+                            title: 'Хлебцы с бананом и орехами',
+                            time: 3,
+                            prepBadge: 'Без готовки • 3 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Быстрый перекус.',
+                            baseKcal: 420, baseProtein: 10, baseFat: 18, baseCarbs: 54,
+                            ingredients: [
+                                { name: 'Хлебцы гречневые/рисовые', amount: 45, unit: 'г', category: 'Хлеб' },
+                                { name: 'Банан', amount: 120, unit: 'г', category: 'Фрукты' },
+                                { name: 'Грецкие орехи (или арахис)', amount: 20, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Подавайте хлебцы со спелым бананом и орехами.']
+                        }
+                    ],
+                    3: [
+                        {
+                            mealType: 'breakfast',
+                            title: 'Овсяная каша с яблоком и корицей',
+                            time: 7,
+                            prepBadge: 'Сборка за 7 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Утренняя каша за 5 минут.',
+                            baseKcal: 450, baseProtein: 12, baseFat: 12, baseCarbs: 72,
+                            ingredients: [
+                                { name: 'Овсяные хлопья', amount: 75, unit: 'г', category: 'Крупы' },
+                                { name: 'Яблоко', amount: 150, unit: 'г', category: 'Фрукты' },
+                                { name: 'Арахисовая паста (или орехи)', amount: 12, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Заварите хлопья кипятком, добавьте яблоко и орехи.']
+                        },
+                        {
+                            mealType: 'lunch',
+                            title: 'Гречка с грибной зажаркой из морозилки и яйцом',
+                            time: 8,
+                            prepBadge: 'Из морозилки • 8 мин',
+                            prepBadgeType: 'freezer',
+                            storageNote: 'Отламываем нужную часть замороженных грибов с луком и прогреваем с гречкой.',
+                            baseKcal: 640, baseProtein: 27, baseFat: 22, baseCarbs: 80,
+                            ingredients: [
+                                { name: 'Гречка (из заготовки)', amount: 90, unit: 'г', skipShopping: true },
+                                { name: 'Грибы с луком (из морозилки)', amount: 170, unit: 'г', skipShopping: true },
+                                { name: 'Яйцо вареное (из заготовки)', amount: 2, unit: 'шт.', isPiece: true, skipShopping: true }
+                            ],
+                            steps: ['Прогрейте замороженную грибную зажарку на сковороде 4 минуты, добавьте готовую гречку и подавайте с яйцом.']
+                        },
+                        {
+                            mealType: 'dinner',
+                            title: 'Чечевичное рагу из заготовки со свежей морковью',
+                            time: 5,
+                            prepBadge: 'Из холодильника • 5 мин',
+                            prepBadgeType: 'fridge',
+                            storageNote: 'Доедаем 3-ю порцию чечевичного рагу из холодильника.',
+                            baseKcal: 640, baseProtein: 28, baseFat: 15, baseCarbs: 96,
+                            ingredients: [
+                                { name: 'Чечевичное рагу (из заготовки)', amount: 350, unit: 'г', skipShopping: true },
+                                { name: 'Морковь', amount: 100, unit: 'г', category: 'Овощи' }
+                            ],
+                            steps: ['Разогрейте последнюю порцию рагу из контейнера и подавайте со свежей морковью.']
+                        },
+                        {
+                            mealType: 'snack',
+                            title: 'Хлебцы с фасолевой пастой и огурцом',
+                            time: 5,
+                            prepBadge: 'Сборка за 5 мин',
+                            prepBadgeType: 'quick',
+                            storageNote: 'Без плиты за 5 минут.',
+                            baseKcal: 400, baseProtein: 14, baseFat: 14, baseCarbs: 54,
+                            ingredients: [
+                                { name: 'Хлебцы гречневые/рисовые', amount: 45, unit: 'г', category: 'Хлеб' },
+                                { name: 'Фасоль консервированная', amount: 120, unit: 'г', category: 'Бакалея' },
+                                { name: 'Огурец', amount: 100, unit: 'г', category: 'Овощи' },
+                                { name: 'Масло растительное', amount: 10, unit: 'г', category: 'Бакалея' }
+                            ],
+                            steps: ['Разомните фасоль с каплей масла на хлебцы, дополните свежим огурцом.']
+                        }
+                    ]
+                }
+            }
+        ];
+
+        // Конфигурация целей (целевая калорийность и коэффициент пересчета порций)
+        const BASELINE_KCAL = 2100;
+        const GOALS_CONFIG = {
+            loss: {
+                label: 'Похудение',
+                targetKcal: 1600,
+                multiplier: 0.76
+            },
+            maintain: {
+                label: 'Поддержание веса',
+                targetKcal: 2100,
+                multiplier: 1.0
+            },
+            gain: {
+                label: 'Набор массы',
+                targetKcal: 2700,
+                multiplier: 1.28
+            },
+            custom: {
+                label: 'Личная норма',
+                targetKcal: 2000,
+                multiplier: 0.95
+            }
+        };
+
+        // Названия и иконки приемов пищи
+        const MEAL_META = {
+            breakfast: { label: 'Завтрак', icon: 'sunrise', badgeColor: 'bg-amber-100 text-amber-800' },
+            lunch: { label: 'Обед', icon: 'sun', badgeColor: 'bg-emerald-100 text-emerald-800' },
+            dinner: { label: 'Ужин', icon: 'moon', badgeColor: 'bg-indigo-100 text-indigo-800' },
+            snack: { label: 'Перекус', icon: 'apple', badgeColor: 'bg-rose-100 text-rose-800' }
+        };
+
+        // Состояние приложения
+        let state = {
+            cookingMode: 'daily', // 'daily' | 'batch'
+            batchDay: 1,          // 1 | 2 | 3 (выбранный день в режиме заготовок)
+            activeBatchPlanId: 'bp_classic',
+            goal: 'maintain',     // 'loss' | 'maintain' | 'gain' | 'custom'
+            customKcal: null,     // число ккал, рассчитанное в калькуляторе
+            calc: {
+                gender: 'female',
+                age: 32,
+                weight: 68,
+                height: 168,
+                activity: 1.375,
+                goal: 'maintain',
+                resultKcal: 1980
+            },
+            servings: 2,          // 1..6
+            filters: {
+                noDairy: false,
+                vegetarian: false,
+                glutenFree: false,
+                noFish: false,
+                quick: false
+            },
+            selectedMeals: {
+                breakfast: null,
+                lunch: null,
+                dinner: null,
+                snack: null
+            },
+            checkedShoppingItems: {}
+        };
+
+        /**
+         * Инициализация при загрузке страницы
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStateFromURL();
+            recalculateNorm(false);
+            updateControlsUI();
+            if (!state.selectedMeals.breakfast) {
+                generateFullMenu(false);
+            } else {
+                renderAll();
+            }
+            lucide.createIcons();
+        });
+
+        /**
+         * Загрузка параметров из URL (поддержка как query-строки, так и URL-хеша)
+         */
+        function loadStateFromURL() {
+            try {
+                const rawQuery = window.location.hash && window.location.hash.length > 1
+                    ? window.location.hash.slice(1)
+                    : window.location.search.slice(1);
+                const params = new URLSearchParams(rawQuery);
+
+                const mode = params.get('mode');
+                if (mode === 'daily' || mode === 'batch') state.cookingMode = mode;
+
+                const day = parseInt(params.get('day'), 10);
+                if (day >= 1 && day <= 3) state.batchDay = day;
+
+                const ck = parseInt(params.get('ck'), 10);
+                if (ck >= 1100 && ck <= 4500) {
+                    state.customKcal = ck;
+                    GOALS_CONFIG.custom.targetKcal = ck;
+                    GOALS_CONFIG.custom.multiplier = ck / BASELINE_KCAL;
+                }
+
+                const goal = params.get('g');
+                if (goal && GOALS_CONFIG[goal]) state.goal = goal;
+
+                const servings = parseInt(params.get('s'), 10);
+                if (servings >= 1 && servings <= 6) state.servings = servings;
+
+                const filtersParam = params.get('f');
+                if (filtersParam) {
+                    filtersParam.split(',').forEach(f => {
+                        if (state.filters.hasOwnProperty(f)) {
+                            state.filters[f] = true;
+                        }
+                    });
+                }
+
+                const mealsParam = params.get('m');
+                if (mealsParam) {
+                    const ids = mealsParam.split(',');
+                    const types = ['breakfast', 'lunch', 'dinner', 'snack'];
+                    types.forEach((type, idx) => {
+                        const found = RECIPES_DB.find(r => r.id === ids[idx] && r.mealType === type);
+                        if (found) state.selectedMeals[type] = found;
+                    });
+                }
+            } catch (e) {
+                console.warn('Не удалось прочитать параметры URL:', e);
+            }
+        }
+
+        /**
+         * Синхронизация текущего состояния с URL-хешем (для удобного шеринга)
+         */
+        function syncStateToURL() {
+            try {
+                const params = new URLSearchParams();
+                params.set('mode', state.cookingMode);
+                if (state.cookingMode === 'batch') params.set('day', state.batchDay);
+                params.set('g', state.goal);
+                if (state.customKcal) params.set('ck', state.customKcal);
+                params.set('s', state.servings);
+
+                const activeFilters = Object.keys(state.filters).filter(k => state.filters[k]);
+                if (activeFilters.length > 0) {
+                    params.set('f', activeFilters.join(','));
+                }
+
+                const mealIds = ['breakfast', 'lunch', 'dinner', 'snack']
+                    .map(t => state.selectedMeals[t]?.id || '')
+                    .join(',');
+                params.set('m', mealIds);
+
+                window.history.replaceState({}, '', `#${params.toString()}`);
+            } catch (e) {
+                // Игнорируем в изолированных iframe, если history API ограничен
+            }
+        }
+
+        /**
+         * Открытие / закрытие панели индивидуального калькулятора калорий
+         */
+        function toggleCalcPanel(forceOpen = null) {
+            const panel = document.getElementById('calorie-calculator-panel');
+            const isHidden = panel.classList.contains('hidden');
+            const shouldShow = forceOpen !== null ? forceOpen : isHidden;
+
+            if (shouldShow) {
+                panel.classList.remove('hidden');
+                recalculateNorm(false);
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                panel.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function setCalcGender(gender) {
+            state.calc.gender = gender;
+            recalculateNorm();
+        }
+
+        /**
+         * Расчет калорий и БЖУ по формуле Миффлина-Сан Жеора
+         */
+        function recalculateNorm(updateUI = true) {
+            const ageEl = document.getElementById('calc-age');
+            const weightEl = document.getElementById('calc-weight');
+            const heightEl = document.getElementById('calc-height');
+            const activityEl = document.getElementById('calc-activity');
+            const goalEl = document.getElementById('calc-goal');
+
+            const age = Math.min(100, Math.max(14, parseFloat(ageEl.value) || 30));
+            const weight = Math.min(250, Math.max(35, parseFloat(weightEl.value) || 65));
+            const height = Math.min(230, Math.max(120, parseFloat(heightEl.value) || 168));
+            const activity = parseFloat(activityEl.value) || 1.375;
+            const calcGoal = goalEl.value || 'maintain';
+
+            state.calc = { ...state.calc, age, weight, height, activity, goal: calcGoal };
+
+            // Базовый обмен (BMR) по Миффлину-Сан Жеору
+            const s = state.calc.gender === 'male' ? 5 : -161;
+            const bmr = (10 * weight) + (6.25 * height) - (5 * age) + s;
+            let tdee = bmr * activity;
+
+            if (calcGoal === 'loss') tdee *= 0.85;
+            if (calcGoal === 'gain') tdee *= 1.15;
+
+            const resultKcal = Math.round(tdee / 10) * 10;
+            state.calc.resultKcal = resultKcal;
+
+            // Сбалансированные макросы (25% Б / 30% Ж / 45% У)
+            const protein = Math.round((resultKcal * 0.25) / 4);
+            const fat = Math.round((resultKcal * 0.30) / 9);
+            const carbs = Math.round((resultKcal * 0.45) / 4);
+
+            document.getElementById('calc-res-kcal').textContent = resultKcal;
+            document.getElementById('calc-res-p').textContent = protein;
+            document.getElementById('calc-res-f').textContent = fat;
+            document.getElementById('calc-res-c').textContent = carbs;
+
+            // Стили кнопок пола
+            document.querySelectorAll('.calc-gender-btn').forEach(btn => {
+                const active = btn.dataset.gender === state.calc.gender;
+                btn.className = active
+                    ? 'calc-gender-btn rounded-lg text-xs font-bold transition bg-white text-sage-700 shadow-sm'
+                    : 'calc-gender-btn rounded-lg text-xs font-bold transition text-stone-500 hover:text-stone-800';
+            });
+        }
+
+        /**
+         * Применение рассчитанной индивидуальной нормы к меню
+         */
+        function applyCustomCalories() {
+            recalculateNorm(false);
+            const kcal = state.calc.resultKcal;
+            state.customKcal = kcal;
+            GOALS_CONFIG.custom.targetKcal = kcal;
+            GOALS_CONFIG.custom.multiplier = kcal / BASELINE_KCAL;
+            state.goal = 'custom';
+
+            updateControlsUI();
+            renderAll();
+            syncStateToURL();
+            toggleCalcPanel(false);
+            showToast(`Применена ваша норма: ${kcal} ккал/день!`);
+        }
+
+        function selectCustomGoal() {
+            if (!state.customKcal) {
+                toggleCalcPanel(true);
+                return;
+            }
+            setGoal('custom');
+        }
+
+        /**
+         * Переключение режима готовки: 'daily' (каждый день) или 'batch' (2-3 раза в неделю с заготовками)
+         */
+        function setCookingMode(mode) {
+            if (mode !== 'daily' && mode !== 'batch') return;
+            state.cookingMode = mode;
+            state.checkedShoppingItems = {};
+            selectMatchingBatchPlan();
+            updateControlsUI();
+            renderAll();
+            syncStateToURL();
+        }
+
+        function setBatchDay(day) {
+            if (day < 1 || day > 3) return;
+            state.batchDay = day;
+            updateControlsUI();
+            renderAll();
+            syncStateToURL();
+        }
+
+        function selectMatchingBatchPlan() {
+            // Подбираем план заготовок с учетом фильтра "Без мяса"
+            const preferred = state.filters.vegetarian
+                ? BATCH_PLANS_DB.find(p => p.id === 'bp_veg')
+                : BATCH_PLANS_DB.find(p => p.id === 'bp_classic');
+            state.activeBatchPlanId = (preferred || BATCH_PLANS_DB[0]).id;
+        }
+
+        function getActiveBatchPlan() {
+            return BATCH_PLANS_DB.find(p => p.id === state.activeBatchPlanId) || BATCH_PLANS_DB[0];
+        }
+
+        /**
+         * Изменение цели (Похудение / Баланс / Набор массы / Своя норма)
+         */
+        function setGoal(goalKey) {
+            if (!GOALS_CONFIG[goalKey]) return;
+            state.goal = goalKey;
+            updateControlsUI();
+            renderAll();
+            syncStateToURL();
+        }
+
+        /**
+         * Изменение количества человек (от 1 до 6)
+         */
+        function changeServings(delta) {
+            const next = state.servings + delta;
+            if (next < 1 || next > 6) return;
+            state.servings = next;
+            updateControlsUI();
+            renderAll();
+            syncStateToURL();
+        }
+
+        /**
+         * Переключение фильтра предпочтений
+         */
+        function toggleFilter(filterKey) {
+            state.filters[filterKey] = !state.filters[filterKey];
+            selectMatchingBatchPlan();
+            updateControlsUI();
+
+            // Проверяем, подходят ли текущие выбранные блюда под новые фильтры
+            let needsUpdate = false;
+            ['breakfast', 'lunch', 'dinner', 'snack'].forEach(mealType => {
+                const current = state.selectedMeals[mealType];
+                if (!current || !matchesFilters(current)) {
+                    const replacement = pickRandomMeal(mealType, current?.id);
+                    if (replacement) {
+                        state.selectedMeals[mealType] = replacement;
+                        needsUpdate = true;
+                    }
+                }
+            });
+
+            if (needsUpdate || state.cookingMode === 'batch') {
+                state.checkedShoppingItems = {};
+            }
+            renderAll();
+            syncStateToURL();
+        }
+
+        /**
+         * Генерация полного дневного меню или смена плана заготовок
+         */
+        function generateFullMenu(animate = true) {
+            if (animate) {
+                const icon = document.getElementById('refresh-icon');
+                if (icon) {
+                    icon.classList.add('animate-spin');
+                    setTimeout(() => icon.classList.remove('animate-spin'), 450);
+                }
+            }
+
+            if (state.cookingMode === 'batch') {
+                // Переключаем между доступными вариантами планов заготовок
+                const nextPlan = BATCH_PLANS_DB.find(p => p.id !== state.activeBatchPlanId) || BATCH_PLANS_DB[0];
+                state.activeBatchPlanId = nextPlan.id;
+                state.batchDay = 1;
+            } else {
+                ['breakfast', 'lunch', 'dinner', 'snack'].forEach(mealType => {
+                    const currentId = state.selectedMeals[mealType]?.id;
+                    state.selectedMeals[mealType] = pickRandomMeal(mealType, currentId);
+                });
+            }
+
+            state.checkedShoppingItems = {};
+            renderAll();
+            syncStateToURL();
+        }
+
+        /**
+         * Замена одного конкретного приема пищи
+         */
+        function replaceSingleMeal(mealType) {
+            if (state.cookingMode === 'batch') {
+                // В режиме заготовок заменяем прием пищи в текущем дне на подходящий быстрый рецепт
+                const plan = getActiveBatchPlan();
+                const currentMeal = plan.days[state.batchDay].find(m => m.mealType === mealType);
+                const candidate = pickRandomMeal(mealType, currentMeal?.id);
+                if (candidate) {
+                    const idx = plan.days[state.batchDay].findIndex(m => m.mealType === mealType);
+                    if (idx !== -1) {
+                        plan.days[state.batchDay][idx] = {
+                            ...candidate,
+                            prepBadge: `Сборка за ${candidate.time} мин`,
+                            prepBadgeType: 'quick',
+                            storageNote: 'Заменено на свежий быстрый рецепт (ингредиенты добавлены в список покупок).'
+                        };
+                    }
+                    renderAll();
+                    showToast(`Обновлено: ${MEAL_META[mealType].label.toLowerCase()}`);
+                }
+                return;
+            }
+
+            const currentId = state.selectedMeals[mealType]?.id;
+            const nextMeal = pickRandomMeal(mealType, currentId);
+            if (nextMeal) {
+                state.selectedMeals[mealType] = nextMeal;
+                renderAll();
+                syncStateToURL();
+                showToast(`Обновлено: ${MEAL_META[mealType].label.toLowerCase()}`);
+            }
+        }
+
+        /**
+         * Обновление визуального состояния верхней панели настроек
+         */
+        function updateControlsUI() {
+            // Кнопки режима готовки
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isSelected = btn.dataset.mode === state.cookingMode;
+                btn.className = isSelected
+                    ? 'mode-btn py-2.5 px-4 rounded-xl text-left transition-all duration-200 flex items-center gap-3 bg-white text-stone-800 shadow-sm ring-1 ring-sage-500/30'
+                    : 'mode-btn py-2.5 px-4 rounded-xl text-left transition-all duration-200 flex items-center gap-3 text-stone-600 hover:text-stone-900';
+            });
+
+            document.getElementById('mode-hint').textContent = state.cookingMode === 'batch'
+                ? 'Готовим базу 2 раза в неделю (на 3 дня вперед) с холодильником и морозилкой'
+                : 'Готовим простые блюда каждый день за 10–25 минут';
+
+            document.getElementById('generate-btn-text').textContent = state.cookingMode === 'batch'
+                ? 'Другой план заготовок'
+                : 'Новое меню';
+
+            // Обновление подписи кнопки «Своя норма»
+            const customSub = document.getElementById('custom-goal-btn-sub');
+            if (customSub) {
+                customSub.textContent = state.customKcal ? `${state.customKcal} ккал` : 'Рассчитать';
+            }
+
+            // Кнопки цели
+            document.querySelectorAll('.goal-btn').forEach(btn => {
+                const isSelected = btn.dataset.goal === state.goal;
+                if (isSelected) {
+                    btn.className = 'goal-btn py-2 px-2 rounded-lg text-center transition-all duration-200 flex flex-col items-center justify-center bg-white text-sage-700 shadow-sm ring-1 ring-sage-500/30';
+                } else {
+                    btn.className = 'goal-btn py-2 px-2 rounded-lg text-center transition-all duration-200 flex flex-col items-center justify-center text-stone-600 hover:text-stone-900';
+                }
+            });
+
+            // Видимость блока заготовок и активный день
+            const batchWrapper = document.getElementById('batch-prep-wrapper');
+            if (state.cookingMode === 'batch') {
+                batchWrapper.classList.remove('hidden');
+                document.querySelectorAll('.batch-day-btn').forEach(btn => {
+                    const active = parseInt(btn.dataset.day, 10) === state.batchDay;
+                    btn.className = active
+                        ? 'batch-day-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-sage-700 shadow-sm'
+                        : 'batch-day-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-stone-600 hover:text-stone-900';
+                });
+            } else {
+                batchWrapper.classList.add('hidden');
+            }
+
+            // Счетчик человек
+            document.getElementById('servings-display').textContent = state.servings;
+            document.getElementById('servings-label').textContent = getPersonWord(state.servings);
+
+            // Чипы фильтров
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                const key = chip.dataset.filter;
+                const active = state.filters[key];
+                if (active) {
+                    chip.className = 'filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none bg-sage-500 text-white border-sage-500 shadow-sm';
+                } else {
+                    chip.className = 'filter-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all select-none bg-cream-50 text-stone-600 border-stone-200 hover:border-sage-400 hover:text-stone-800';
+                }
+            });
+        }
+
+        /**
+         * Склонение слова "человек"
+         */
+        function getPersonWord(n) {
+            if (n === 1) return 'человек';
+            if (n >= 2 && n <= 4) return 'человека';
+            return 'человек';
+        }
+
+        /**
+         * Умное округление веса/количества ингредиента
+         */
+        function formatIngredientAmount(baseAmount, totalMultiplier, isPiece) {
+            const raw = baseAmount * totalMultiplier;
+            if (isPiece) {
+                // Для штучных продуктов (яйца) округляем до 0.5 или целого
+                const roundedHalf = Math.max(1, Math.round(raw * 2) / 2);
+                return Number.isInteger(roundedHalf) ? roundedHalf : roundedHalf.toFixed(1).replace('.', ',');
+            }
+            if (raw < 20) {
+                return Math.max(5, Math.round(raw));
+            }
+            // Округляем до 5 г для аккуратных цифр в рецепте
+            return Math.round(raw / 5) * 5;
+        }
+
+        /**
+         * Расчет масштабированного КБЖУ для блюда
+         */
+        function getScaledNutrition(recipe) {
+            const goalMult = GOALS_CONFIG[state.goal].multiplier;
+            const kcalOne = Math.round(recipe.baseKcal * goalMult);
+            const proteinOne = Math.round(recipe.baseProtein * goalMult);
+            const fatOne = Math.round(recipe.baseFat * goalMult);
+            const carbsOne = Math.round(recipe.baseCarbs * goalMult);
+
+            return {
+                one: { kcal: kcalOne, protein: proteinOne, fat: fatOne, carbs: carbsOne },
+                all: {
+                    kcal: kcalOne * state.servings,
+                    protein: proteinOne * state.servings,
+                    fat: fatOne * state.servings,
+                    carbs: carbsOne * state.servings
+                }
+            };
+        }
+
+        /**
+         * Полная перерисовка карточек, сводки и списка покупок
+         */
+        function renderAll() {
+            if (state.cookingMode === 'batch') {
+                renderBatchPrepSection();
+            }
+            renderMeals();
+            renderSummary();
+            renderShoppingList();
+            lucide.createIcons();
+        }
+
+        /**
+         * Отрисовка блока «День заготовки» (в режиме готовки 2-3 раза в неделю)
+         */
+        function renderBatchPrepSection() {
+            const plan = getActiveBatchPlan();
+            const goalMult = GOALS_CONFIG[state.goal].multiplier;
+            const totalMult = goalMult * state.servings;
+
+            document.getElementById('batch-prep-subtitle').textContent =
+                `Расчет продуктов сразу на 3 дня для ${state.servings} ${getPersonWord(state.servings)} — готовим 2 раза в неделю (например, в Вс и Ср)`;
+
+            const tasksContainer = document.getElementById('batch-prep-tasks');
+            tasksContainer.innerHTML = plan.prepTasks.map(task => {
+                const isFreezer = task.storage === 'freezer';
+                const badgeClass = isFreezer
+                    ? 'bg-sky-100 text-sky-800 border-sky-200'
+                    : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                const badgeIcon = isFreezer ? 'snowflake' : 'refrigerator';
+
+                const ingList = task.ingredients.map(ing => {
+                    const qty = formatIngredientAmount(ing.amount, totalMult, ing.isPiece);
+                    return `<span class="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-md border border-stone-200/80 text-xs text-stone-700">
+                        ${ing.name}: <b>${qty} ${ing.unit}</b>
+                    </span>`;
+                }).join(' ');
+
+                return `
+                    <div class="bg-cream-50 rounded-xl p-3.5 border border-stone-200/70 flex flex-col justify-between gap-2.5">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${badgeClass}">
+                                    <i data-lucide="${badgeIcon}" class="w-3.5 h-3.5"></i>
+                                    ${task.storageLabel}
+                                </span>
+                                <span class="text-[11px] text-stone-500 font-medium">${task.prepTime}</span>
+                            </div>
+                            <h3 class="font-display font-bold text-sm sm:text-base text-stone-800 mb-1.5">${task.title}</h3>
+                            <p class="text-xs text-stone-600 leading-relaxed mb-2.5">${task.instruction}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-stone-200/60">
+                            ${ingList}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Получение списка приемов пищи для текущего отображаемого дня
+         */
+        function getCurrentDayMeals() {
+            if (state.cookingMode === 'batch') {
+                const plan = getActiveBatchPlan();
+                return plan.days[state.batchDay] || [];
+            }
+            return ['breakfast', 'lunch', 'dinner', 'snack']
+                .map(type => state.selectedMeals[type])
+                .filter(Boolean);
+        }
+
+        /**
+         * Отрисовка карточек приемов пищи
+         */
+        function renderMeals() {
+            const container = document.getElementById('meals-container');
+            const goalMult = GOALS_CONFIG[state.goal].multiplier;
+            const totalMult = goalMult * state.servings;
+            const mealsList = getCurrentDayMeals();
+
+            document.getElementById('meals-section-title').textContent = state.cookingMode === 'batch'
+                ? `Рацион: День ${state.batchDay} из 3`
+                : 'Рацион на день';
+            document.getElementById('meals-section-badge').textContent = state.cookingMode === 'batch'
+                ? 'Сборка из заготовок'
+                : '4 приема пищи';
+
+            container.innerHTML = mealsList.map(recipe => {
+                const type = recipe.mealType;
+                const meta = MEAL_META[type];
+                const nut = getScaledNutrition(recipe);
+
+                // Плашка способа хранения/сборки для режима заготовок
+                let prepBadgeHTML = '';
+                if (state.cookingMode === 'batch' && recipe.prepBadge) {
+                    const badgeStyle = recipe.prepBadgeType === 'freezer'
+                        ? 'bg-sky-100 text-sky-800'
+                        : recipe.prepBadgeType === 'fridge'
+                            ? 'bg-teal-100 text-teal-800'
+                            : 'bg-sage-100 text-sage-800';
+                    const badgeIcon = recipe.prepBadgeType === 'freezer' ? 'snowflake' : 'sparkles';
+                    prepBadgeHTML = `
+                        <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${badgeStyle}">
+                            <i data-lucide="${badgeIcon}" class="w-3.5 h-3.5"></i>
+                            ${recipe.prepBadge}
+                        </span>
+                    `;
+                }
+
+                const storageHintHTML = (state.cookingMode === 'batch' && recipe.storageNote) ? `
+                    <div class="mb-3 px-3 py-2 rounded-xl bg-sky-50/80 border border-sky-200/70 text-xs text-sky-900 flex items-start gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+                        <span>${recipe.storageNote}</span>
+                    </div>
+                ` : '';
+
+                const ingredientsHTML = recipe.ingredients.map(ing => {
+                    const qty = formatIngredientAmount(ing.amount, totalMult, ing.isPiece);
+                    return `
+                        <li class="flex items-center justify-between text-sm py-1 border-b border-dashed border-stone-200/70 last:border-none">
+                            <span class="text-stone-700">${ing.name}</span>
+                            <span class="font-semibold text-stone-800 whitespace-nowrap ml-2">${qty} ${ing.unit}</span>
+                        </li>
+                    `;
+                }).join('');
+
+                const stepsHTML = recipe.steps.map((step, i) => `
+                    <li class="flex gap-2.5 text-sm text-stone-600 leading-relaxed">
+                        <span class="w-5 h-5 rounded-full bg-sage-100 text-sage-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                        <span>${step}</span>
+                    </li>
+                `).join('');
+
+                return `
+                    <article class="bg-white rounded-2xl p-4 sm:p-6 border border-stone-200/70 card-shadow animate-fade-in">
+                        <!-- Верхняя строка карточки -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold ${meta.badgeColor}">
+                                    <i data-lucide="${meta.icon}" class="w-3.5 h-3.5"></i>
+                                    ${meta.label}
+                                </span>
+                                <span class="inline-flex items-center gap-1 text-xs text-stone-500 bg-cream-100 px-2.5 py-1 rounded-lg font-medium">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5 text-stone-400"></i>
+                                    ${recipe.time} мин
+                                </span>
+                                ${prepBadgeHTML}
+                            </div>
+
+                            <button type="button" onclick="replaceSingleMeal('${type}')" 
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-sage-700 bg-sage-50 hover:bg-sage-100 active:scale-95 transition">
+                                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                                <span>Заменить блюдо</span>
+                            </button>
+                        </div>
+
+                        <!-- Название блюда -->
+                        <h3 class="font-display font-bold text-lg sm:text-xl text-stone-800 mb-3">
+                            ${recipe.title}
+                        </h3>
+
+                        ${storageHintHTML}
+
+                        <!-- Плашка КБЖУ -->
+                        <div class="bg-cream-50 rounded-xl p-3 mb-4 border border-stone-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <span class="font-semibold text-stone-500">На 1 чел:</span>
+                                <span class="font-bold text-stone-800">${nut.one.kcal} ккал</span>
+                                <span class="text-stone-600">Б: <b>${nut.one.protein}г</b></span>
+                                <span class="text-stone-600">Ж: <b>${nut.one.fat}г</b></span>
+                                <span class="text-stone-600">У: <b>${nut.one.carbs}г</b></span>
+                            </div>
+                            ${state.servings > 1 ? `
+                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:border-l sm:border-stone-200 sm:pl-3 text-sage-700">
+                                    <span class="font-semibold">На ${state.servings} чел:</span>
+                                    <span class="font-bold">${nut.all.kcal} ккал</span>
+                                    <span>(${nut.all.protein}/${nut.all.fat}/${nut.all.carbs} г)</span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Ингредиенты и шаги приготовления -->
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                            <div class="md:col-span-5 bg-cream-50/60 rounded-xl p-3.5 border border-stone-100">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2 flex items-center justify-between">
+                                    <span>Ингредиенты</span>
+                                    <span class="text-sage-600 font-semibold normal-case">на ${state.servings} ${getPersonWord(state.servings)}</span>
+                                </h4>
+                                <ul>
+                                    ${ingredientsHTML}
+                                </ul>
+                            </div>
+
+                            <div class="md:col-span-7 flex flex-col justify-center">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2.5">
+                                    Приготовление
+                                </h4>
+                                <ol class="space-y-2">
+                                    ${stepsHTML}
+                                </ol>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Отрисовка итоговой сводки КБЖУ за день
+         */
+        function renderSummary() {
+            const mealsList = getCurrentDayMeals();
+            let sumOne = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
+
+            mealsList.forEach(recipe => {
+                if (recipe) {
+                    const nut = getScaledNutrition(recipe);
+                    sumOne.kcal += nut.one.kcal;
+                    sumOne.protein += nut.one.protein;
+                    sumOne.fat += nut.one.fat;
+                    sumOne.carbs += nut.one.carbs;
+                }
+            });
+
+            const targetKcal = GOALS_CONFIG[state.goal].targetKcal;
+            const kcalPct = Math.round((sumOne.kcal / targetKcal) * 100);
+
+            document.getElementById('summary-title').textContent = state.cookingMode === 'batch'
+                ? `Итоговая сводка за День ${state.batchDay} (из 3)`
+                : 'Итоговая сводка за день';
+            document.getElementById('summary-subtitle').textContent = 
+                `Расчет на 1 человека и на всю компанию (${state.servings} ${getPersonWord(state.servings)})`;
+            document.getElementById('target-kcal-badge').textContent = `${targetKcal} ккал / чел`;
+
+            // Значения на 1 человека
+            document.getElementById('total-kcal-one').textContent = sumOne.kcal;
+            document.getElementById('total-protein-one').textContent = sumOne.protein;
+            document.getElementById('total-fat-one').textContent = sumOne.fat;
+            document.getElementById('total-carbs-one').textContent = sumOne.carbs;
+
+            // Значения на всех
+            document.getElementById('total-kcal-all').textContent = `На всех (${state.servings} чел.): ${sumOne.kcal * state.servings} ккал`;
+            document.getElementById('total-protein-all').textContent = `На всех: ${sumOne.protein * state.servings} г`;
+            document.getElementById('total-fat-all').textContent = `На всех: ${sumOne.fat * state.servings} г`;
+            document.getElementById('total-carbs-all').textContent = `На всех: ${sumOne.carbs * state.servings} г`;
+
+            // Проценты и прогресс-бары
+            document.getElementById('kcal-percent').textContent = `${kcalPct}% от цели`;
+            document.getElementById('bar-kcal').style.width = `${Math.min(100, kcalPct)}%`;
+
+            const macroKcalTotal = (sumOne.protein * 4) + (sumOne.fat * 9) + (sumOne.carbs * 4) || 1;
+            const pPct = Math.round(((sumOne.protein * 4) / macroKcalTotal) * 100);
+            const fPct = Math.round(((sumOne.fat * 9) / macroKcalTotal) * 100);
+            const cPct = Math.max(0, 100 - pPct - fPct);
+
+            document.getElementById('protein-share').textContent = `${pPct}% ккал`;
+            document.getElementById('fat-share').textContent = `${fPct}% ккал`;
+            document.getElementById('carbs-share').textContent = `${cPct}% ккал`;
+
+            document.getElementById('bar-protein').style.width = `${Math.min(100, pPct * 2)}%`;
+            document.getElementById('bar-fat').style.width = `${Math.min(100, fPct * 2)}%`;
+            document.getElementById('bar-carbs').style.width = `${Math.min(100, cPct * 1.5)}%`;
+        }
+
+        /**
+         * Сбор и отрисовка общего списка покупок
+         * В режиме «Готовка 2–3 раза в неделю» суммирует все заготовки + свежие добавки сразу на 3 дня!
+         */
+        function getAggregatedShoppingList() {
+            const goalMult = GOALS_CONFIG[state.goal].multiplier;
+            const totalMult = goalMult * state.servings;
+            const map = new Map();
+
+            const addIngredient = (ing) => {
+                if (ing.skipShopping) return;
+                const key = `${ing.name}__${ing.unit}`;
+                const scaledAmount = formatIngredientAmount(ing.amount, totalMult, ing.isPiece);
+
+                if (map.has(key)) {
+                    const existing = map.get(key);
+                    existing.amount += scaledAmount;
+                } else {
+                    map.set(key, {
+                        name: ing.name,
+                        amount: scaledAmount,
+                        unit: ing.unit,
+                        category: ing.category || 'Прочее'
+                    });
+                }
+            };
+
+            if (state.cookingMode === 'batch') {
+                const plan = getActiveBatchPlan();
+                // 1. Все продукты для базовых заготовок и заморозок на 3 дня
+                plan.prepTasks.forEach(task => {
+                    task.ingredients.forEach(addIngredient);
+                });
+                // 2. Свежие дополнения (фрукты, овощи, овсянка) по всем 3 дням цикла
+                [1, 2, 3].forEach(dayNum => {
+                    (plan.days[dayNum] || []).forEach(recipe => {
+                        recipe.ingredients.forEach(addIngredient);
+                    });
+                });
+            } else {
+                ['breakfast', 'lunch', 'dinner', 'snack'].forEach(type => {
+                    const recipe = state.selectedMeals[type];
+                    if (recipe) {
+                        recipe.ingredients.forEach(addIngredient);
+                    }
+                });
+            }
+
+            return Array.from(map.values()).sort((a, b) => a.category.localeCompare(b.category));
+        }
+
+        function renderShoppingList() {
+            const items = getAggregatedShoppingList();
+            const listEl = document.getElementById('shopping-list');
+            const countEl = document.getElementById('shopping-count');
+            const subtitleEl = document.getElementById('shopping-subtitle');
+            const resetBtn = document.getElementById('reset-checked-btn');
+
+            subtitleEl.textContent = state.cookingMode === 'batch'
+                ? `Сразу на 3 дня заготовок • для ${state.servings} ${getPersonWord(state.servings)}`
+                : `На 1 день • для ${state.servings} ${getPersonWord(state.servings)}`;
+            countEl.textContent = `${items.length} поз.`;
+
+            const hasChecked = Object.values(state.checkedShoppingItems).some(Boolean);
+            resetBtn.classList.toggle('hidden', !hasChecked);
+
+            listEl.innerHTML = items.map(item => {
+                const isChecked = !!state.checkedShoppingItems[item.name];
+                const formattedAmount = Number.isInteger(item.amount) 
+                    ? item.amount 
+                    : item.amount.toFixed(1).replace('.', ',');
+
+                return `
+                    <li class="py-2.5">
+                        <label class="flex items-center justify-between gap-3 cursor-pointer group select-none">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} 
+                                    onchange="toggleShoppingItem('${item.name.replace(/'/g, "\\'")}')"
+                                    class="w-4 h-4 rounded border-stone-300 text-sage-600 focus:ring-sage-500 cursor-pointer shrink-0">
+                                <span class="text-sm truncate transition ${isChecked ? 'line-through text-stone-400' : 'text-stone-700 group-hover:text-stone-900'}">
+                                    ${item.name}
+                                </span>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 transition ${isChecked ? 'bg-stone-100 text-stone-400' : 'bg-cream-100 text-stone-800'}">
+                                ${formattedAmount} ${item.unit}
+                            </span>
+                        </label>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function toggleShoppingItem(name) {
+            state.checkedShoppingItems[name] = !state.checkedShoppingItems[name];
+            renderShoppingList();
+        }
+
+        function resetCheckedItems() {
+            state.checkedShoppingItems = {};
+            renderShoppingList();
+        }
+
+        /**
+         * Копирование списка покупок в буфер обмена (надежный кросс-браузерный метод)
+         */
+        function copyShoppingList() {
+            const items = getAggregatedShoppingList();
+            const goalLabel = GOALS_CONFIG[state.goal].label;
+            const periodLabel = state.cookingMode === 'batch' ? 'на 3 дня заготовок' : 'на 1 день';
+            const header = `🛒 Список покупок (${goalLabel}, ${periodLabel}, на ${state.servings} ${getPersonWord(state.servings)}):\n`;
+            const lines = items.map(item => {
+                const formattedAmount = Number.isInteger(item.amount) 
+                    ? item.amount 
+                    : item.amount.toFixed(1).replace('.', ',');
+                return `• ${item.name} — ${formattedAmount} ${item.unit}`;
+            });
+
+            const textToCopy = header + lines.join('\n');
+            copyTextFallback(textToCopy);
+            showToast('Список покупок скопирован!');
+        }
+
+        /**
+         * Копирование ссылки на текущее меню
+         */
+        function shareLink() {
+            syncStateToURL();
+            copyTextFallback(window.location.href);
+            showToast('Ссылка на это меню скопирована!');
+        }
+
+        /**
+         * Вспомогательная функция копирования через textarea + execCommand('copy')
+         */
+        function copyTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Ошибка копирования:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * Показ всплывающего уведомления
+         */
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
